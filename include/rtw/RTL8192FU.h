@@ -36,6 +36,7 @@ int rtw_r92fu_status_read(const rtw_r92fu*,rtw_r92fu_status*);
  * RFK. TX remains paused until an actual operating profile is resumed. */
 int rtw_r92fu_boot(rtw_r92fu*,const uint8_t*,size_t);
 int rtw_r92fu_set_operating(rtw_r92fu*,const rtw_r92fu_operating*);
+unsigned rtw_r92fu_tx_pipe_count(const rtw_r92fu*);
 int rtw_r92fu_channel_supported(const rtw_r92fu_board*,const rtw_r92fu_operating*);
 int rtw_r92fu_resume(rtw_r92fu*);
 int rtw_r92fu_invalidate(rtw_r92fu*);
