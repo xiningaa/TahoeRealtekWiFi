@@ -66,6 +66,9 @@ int RTWUSBController::initialize8192FUCore()
     }
     pubNum("RTWDiagPipesLive",(unsigned long long)live);
     if(live!=usb.bulk_out_count)return fuFail("fu-tx-pipe-null",EINVAL);
+    pubNum("RTWDiagBulkIn",(unsigned long long)usb.bulk_in);
+    {uint64_t pack=0;for(unsigned i=0;i<8;++i)pack|=(uint64_t)usb.bulk_out[i]<<(8*i);
+     setProperty("RTWDiagBulkOutPack",pack,64);if(auto*pv=getProvider())pv->setProperty("RTWDiagBulkOutPack",pack,64);}
     const rtw_usb_rw_transport bus{this,fuControlIn,fuControlOut};const rtw_waiter wait{this,fuWait};
     int e=rtw_r92fu_init(fuStorage_,fuSize_,&bus,&wait,&usb,&fu_);
     if(e)return fuFail("fu-init",e);
