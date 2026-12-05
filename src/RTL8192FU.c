@@ -171,6 +171,7 @@ int rtw_r92fu_boot(rtw_r92fu*c,const u8*fw,size_t bytes){
  if(e){(void)rtw_r92fu_stop(c);return e;}
  c->status.firmware=c->status.mac=c->status.phy=c->status.calibrated=1;c->status.tx_enabled=0;c->status.max_bw=c->hw_feature.max_bw>40?40:c->hw_feature.max_bw;c->status.primary=c->status.center=7;c->status.width_mhz=20;e=rtw_r92fu_set_operating(c,&initial);if(!e){u32 live=0;e=rtw_r92fu_read(c,REG_MCU_FW_DL,1,&live);if(!e&&(live&0xc7)!=0xc6)e=ENXIO;}if(e){(void)rtw_r92fu_stop(c);return e;}return 0;
 }
+unsigned rtw_r92fu_tx_pipe_count(const rtw_r92fu*c){return c?c->ep_tx_count:0;}
 int rtw_r92fu_set_operating(rtw_r92fu*c,const rtw_r92fu_operating*op){
  if(!c||!c->status.phy||!c->status.firmware)return ENXIO;if(!rtw_r92fu_channel_supported(&c->board,op)||op->width_mhz>c->status.max_bw)return ENOTSUP;if(c->error)return c->error;
  c->status.calibrated=c->status.tx_enabled=0;int e=rtw_r92fu_write(c,REG_TXPAUSE,1,255);if(e)return pause_failed(c,e);
