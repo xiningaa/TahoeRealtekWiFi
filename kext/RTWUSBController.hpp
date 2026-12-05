@@ -89,8 +89,11 @@ private:
                          void *output; size_t *outputLength; };
     IOUSBHostInterface *usb_ = nullptr;
     IOUSBHostPipe *rxPipe_ = nullptr;
-    IOUSBHostPipe *txPipes_[4]{};
-    uint16_t txMPS_[4]{};
+    /* RTL8192FU declares six bulk-out endpoints; a 4-entry table let the
+     * discovery loop write txPipes_[4..5]/txMPS_[4..5] past the members and
+     * clobber endpoints_. Size both to the descriptor parser capacity. */
+    IOUSBHostPipe *txPipes_[RTW_MAX_BULK_PIPES]{};
+    uint16_t txMPS_[RTW_MAX_BULK_PIPES]{};
     rtw_usb_endpoints endpoints_{};
     IOWorkLoop *loop_ = nullptr;
     IOCommandGate *gate_ = nullptr;
