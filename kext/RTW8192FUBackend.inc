@@ -120,7 +120,7 @@ int RTWUSBController::start8192FU()
     stg("fu-start-init");int e=initialize8192FUCore();if(e)goto fail;
     stg("fu-start-xfer");e=allocateTransfers();if(e)goto fail;
     stg("fu-start-boot");e=rtw_r92fu_boot(fu_,RTW8192FUFirmware,sizeof(RTW8192FUFirmware));if(e)goto fail;
-    stg("fu-start-bootdone");
+    stg("fu-start-bootdone");num("RTWStartTxPipes",(unsigned long long)(fu_?fu_->ep_tx_count:0));
     rtw_r92fu_status_read(fu_,&status);num("RTWStartMaxBw",status.max_bw);num("RTWStartCalibrated",status.calibrated);num("RTWStartFw",status.firmware);num("RTWStartMac",status.mac);
     if(status.max_bw<40){ic.ic_htcaps&=~(uint32_t)(IEEE80211_HTCAP_CBW20_40|IEEE80211_HTCAP_SGI40);for(unsigned ch=1;ch<=11;++ch)ic.ic_channels[ch].ic_flags&=~(uint32_t)IEEE80211_CHAN_HT40;}
     ic.ic_bss->ni_chan=ic.ic_ibss_chan;num("RTWStartChan",(unsigned long long)ieee80211_chan2ieee(&ic,ic.ic_ibss_chan));
