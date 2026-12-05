@@ -112,14 +112,23 @@ int RTWUSBController::attach8192FU()
 int RTWUSBController::start8192FU()
 {
     const int lifecycle=beginFamilyStart();if(lifecycle)return lifecycle;
+    const auto stg=[this](const char*v){setProperty("RTWStartStage",v);};
+    const auto num=[this](const char*k,unsigned long long v){setProperty(k,v,32);};
 
     auto&ic=core_.sc_ic;auto&ifp=ic.ic_if;if(!is8192FUFamily()||!fuStorage_||!fu_||!ic.ic_bss||ic.ic_opmode!=IEEE80211_M_STA||ioError(this))return ENXIO;rtw_r92fu_status status{};rtw_r92fu_status_read(fu_,&status);if(status.powered||status.firmware)return EBUSY;
     radioReady_=false;core_.core_error=0;fuMedia_=fuRateReady_=fuRSSIValid_=false;fuRate_={};fuChannel_=fuRSSI_=0;fuOperating_={};refresh8192FUModes();
-    int e=initialize8192FUCore();if(e)goto fail;e=allocateTransfers();if(e)goto fail;e=rtw_r92fu_boot(fu_,RTW8192FUFirmware,sizeof(RTW8192FUFirmware));if(e)goto fail;
-    rtw_r92fu_status_read(fu_,&status);if(status.max_bw<40){ic.ic_htcaps&=~(uint32_t)(IEEE80211_HTCAP_CBW20_40|IEEE80211_HTCAP_SGI40);for(unsigned ch=1;ch<=11;++ch)ic.ic_channels[ch].ic_flags&=~(uint32_t)IEEE80211_CHAN_HT40;}
-    ic.ic_bss->ni_chan=ic.ic_ibss_chan;e=set8192FUChannel((uint8_t)ieee80211_chan2ieee(&ic,ic.ic_ibss_chan));if(e)goto fail;familyRecovery_.diag.stage=rtw::StationRecovery::RX;e=busInitialize(this);if(e)goto fail;familyRecovery_.diag.stage=rtw::StationRecovery::Start;ifq_clr_oactive(&ifp.if_snd);ifp.if_flags|=IFF_RUNNING;
-    e=ic.ic_newstate(&ic,IEEE80211_S_SCAN,-1);if(e)goto fail;radioReady_=true;finishFamilyStart();return 0;
-fail:failFamilyStart(e);stop8192FU();if(!familyRecovery_.transient(e))core_.core_error=e;return e;
+    stg("fu-start-init");int e=initialize8192FUCore();if(e)goto fail;
+    stg("fu-start-xfer");e=allocateTransfers();if(e)goto fail;
+    stg("fu-start-boot");e=rtw_r92fu_boot(fu_,RTW8192FUFirmware,sizeof(RTW8192FUFirmware));if(e)goto fail;
+    stg("fu-start-bootdone");
+    rtw_r92fu_status_read(fu_,&status);num("RTWStartMaxBw",status.max_bw);num("RTWStartCalibrated",status.calibrated);num("RTWStartFw",status.firmware);num("RTWStartMac",status.mac);
+    if(status.max_bw<40){ic.ic_htcaps&=~(uint32_t)(IEEE80211_HTCAP_CBW20_40|IEEE80211_HTCAP_SGI40);for(unsigned ch=1;ch<=11;++ch)ic.ic_channels[ch].ic_flags&=~(uint32_t)IEEE80211_CHAN_HT40;}
+    ic.ic_bss->ni_chan=ic.ic_ibss_chan;num("RTWStartChan",(unsigned long long)ieee80211_chan2ieee(&ic,ic.ic_ibss_chan));
+    stg("fu-start-chan");e=set8192FUChannel((uint8_t)ieee80211_chan2ieee(&ic,ic.ic_ibss_chan));if(e)goto fail;familyRecovery_.diag.stage=rtw::StationRecovery::RX;
+    stg("fu-start-bus");e=busInitialize(this);if(e)goto fail;familyRecovery_.diag.stage=rtw::StationRecovery::Start;ifq_clr_oactive(&ifp.if_snd);ifp.if_flags|=IFF_RUNNING;
+    stg("fu-start-scan");e=ic.ic_newstate(&ic,IEEE80211_S_SCAN,-1);if(e)goto fail;
+    stg("fu-start-ok");num("RTWStartErrno",0);radioReady_=true;finishFamilyStart();return 0;
+fail:num("RTWStartErrno",(unsigned long long)(uint32_t)e);failFamilyStart(e);stop8192FU();if(!familyRecovery_.transient(e))core_.core_error=e;return e;
 }
 void RTWUSBController::stop8192FU()
 {
