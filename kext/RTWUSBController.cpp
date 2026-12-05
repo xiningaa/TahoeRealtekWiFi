@@ -1956,7 +1956,10 @@ IOReturn RTWUSBController::handleControl(ControlCall*call) {
     if(call->selector==RTW_CONTROL_JOIN){
         const auto*join=static_cast<const RTWControlJoin*>(call->input);
         userRadioDisabled_=false;
-        quiesce(true);
+        /* An idle radio has nothing to quiesce. Running the deferred stop
+         * here would keep the family start gate held and turn enableStation()
+         * into EBUSY, which surfaced as 0xe00002d6 on a fresh join. */
+        if(running_||enabled_)quiesce(true);
         ieee80211_wpaparams parameters{};parameters.i_enabled=1;parameters.i_protos=IEEE80211_WPA_PROTO_WPA2;parameters.i_akms=IEEE80211_WPA_AKM_PSK;parameters.i_ciphers=IEEE80211_WPA_CIPHER_CCMP;parameters.i_groupcipher=IEEE80211_WPA_CIPHER_CCMP;
         int error=ieee80211_ioctl_setwpaparms(&core_.sc_ic,&parameters);
         if(error&&error!=ENETRESET)return fromErrno(error);
