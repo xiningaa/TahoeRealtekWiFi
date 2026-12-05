@@ -97,7 +97,11 @@ int rtw_r92fu_init(void*memory,size_t bytes,const rtw_usb_rw_transport*bus,const
  if(out)*out=NULL;if(!memory||bytes<sizeof(struct rtw_r92fu)||!bus||!bus->control_in||!bus->control_out||!wait||!wait->wait_us||!usb||!out||(uintptr_t)memory%_Alignof(struct rtw_r92fu))return EINVAL;
  if(!usb->bulk_out_count||usb->bulk_out_count>8||usb->bulk_in<0x81||usb->bulk_in>0x8f||(usb->max_packet!=64&&usb->max_packet!=512))return EINVAL;
  for(unsigned i=0;i<usb->bulk_out_count;++i){if(!usb->bulk_out[i]||usb->bulk_out[i]>15)return EINVAL;for(unsigned j=0;j<i;++j)if(usb->bulk_out[j]==usb->bulk_out[i])return EINVAL;}
- struct rtw_r92fu*c=memory;memset(c,0,sizeof(*c));c->bus=*bus;c->waiter=*wait;c->usb=*usb;c->cfo_tracking.crystal_cap=255;c->rf_paths=c->rx_paths=c->tx_paths=2;c->hw.priv=c;c->hw.conf.chandef.chan=&c->channel;c->ep_tx_count=usb->bulk_out_count;c->ep_tx_high_queue=1;c->ep_tx_normal_queue=usb->bulk_out_count>=2;c->ep_tx_low_queue=usb->bulk_out_count>=3;memcpy(c->out_ep,usb->bulk_out,sizeof(c->out_ep));*out=c;return 0;
+ struct rtw_r92fu*c=memory;memset(c,0,sizeof(*c));c->bus=*bus;c->waiter=*wait;c->usb=*usb;c->cfo_tracking.crystal_cap=255;c->rf_paths=c->rx_paths=c->tx_paths=2;c->hw.priv=c;c->hw.conf.chandef.chan=&c->channel;/* The 8192FU reports six bulk-out endpoints, but the TX DMA queue map below
+ * only defines mappings for one, two or three TX pipes. Clamping keeps the
+ * queue mapping in its supported range while out_ep[] still carries every
+ * declared address for the per-packet endpoint lookup. */
+unsigned tx_pipes=usb->bulk_out_count>3?3:usb->bulk_out_count;c->ep_tx_count=tx_pipes;c->ep_tx_high_queue=1;c->ep_tx_normal_queue=tx_pipes>=2;c->ep_tx_low_queue=tx_pipes>=3;memcpy(c->out_ep,usb->bulk_out,sizeof(c->out_ep));*out=c;return 0;
 }
 static int valid_board_rfe(u8 rfe){return rfe==1||rfe==5||rfe==7||rfe==8||rfe==9||rfe==12;}
 int rtw_r92fu_decode_rom(const u8*rom,size_t bytes,rtw_r92fu_board*out){
